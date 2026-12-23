@@ -40,7 +40,7 @@ const About = () => {
           <div className="rounded-xl border bg-card p-6">
             <h2 className="mb-4 text-xl font-semibold">Visit & contact</h2>
             <ul className="space-y-4 text-sm">
-              {settings.address && <li className="flex gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /><span className="whitespace-pre-line">{settings.address}</span></li>}
+              {(settings.address || settings.location) && <li className="flex gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /><span className="whitespace-pre-line">{[settings.address, settings.location].filter(Boolean).join('\n')}</span></li>}
               {settings.phone && <li className="flex gap-3"><Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /><a className="hover:underline" href={`tel:${settings.phone.replace(/[^\d+]/g, '')}`}>{settings.phone}</a></li>}
               {settings.email && <li className="flex gap-3"><Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /><a className="break-all hover:underline" href={`mailto:${settings.email}`}>{settings.email}</a></li>}
               <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /><span>Check-in from {settings.checkInTime} · Check-out by {settings.checkOutTime}</span></li>

@@ -26,7 +26,19 @@ const Pay = () => {
         toast({ title: 'Payment error', description: err instanceof ApiRequestError ? err.message : 'Please try again.', variant: 'destructive' }),
     });
 
-  const backTo = payment?.purpose === 'ORDER' ? { to: '/dining#orders', label: 'Back to room service' } : { to: '/bookings', label: 'View my bookings' };
+  const backTo =
+    payment?.purpose === 'ORDER'
+      ? { to: '/dining#orders', label: 'Back to my orders' }
+      : payment?.purpose === 'RESERVATION'
+        ? { to: '/bookings?tab=lounge', label: 'View my reservations' }
+        : { to: '/bookings', label: 'View my bookings' };
+  const what = payment?.purpose === 'ORDER' ? 'Food & drink order' : payment?.purpose === 'RESERVATION' ? 'Lounge reservation' : 'Room booking';
+  const done =
+    payment?.purpose === 'ORDER'
+      ? 'Your order has gone to the kitchen.'
+      : payment?.purpose === 'RESERVATION'
+        ? 'Thank you. Your reservation is up to date. We look forward to seeing you.'
+        : 'Your booking is confirmed. We look forward to welcoming you.';
 
   return (
     <div className="container mx-auto grid min-h-[70vh] place-items-center px-4 py-12">
@@ -48,7 +60,7 @@ const Pay = () => {
               <span>{settings.name}</span>
               <span className="font-mono text-xs">{payment.reference}</span>
             </div>
-            <p className="mt-6 text-sm text-muted-foreground">{payment.purpose === 'ORDER' ? 'Room service order' : 'Room booking'}</p>
+            <p className="mt-6 text-sm text-muted-foreground">{what}</p>
             <p className="text-4xl font-semibold tabular-nums">{formatMoney(payment.amount, payment.currency)}</p>
 
             <div className="mt-8" aria-live="polite">
@@ -57,7 +69,7 @@ const Pay = () => {
                   <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-emerald-600" aria-hidden />
                   <h1 className="text-2xl font-semibold">Payment received</h1>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    {payment.purpose === 'ORDER' ? 'Your order has gone to the kitchen.' : 'Your booking is confirmed. We look forward to welcoming you.'}
+                    {done}
                   </p>
                   <Button asChild className="mt-6 w-full"><Link href={backTo.to}>{backTo.label}</Link></Button>
                 </div>
@@ -67,7 +79,7 @@ const Pay = () => {
                 <div className="text-center">
                   <XCircle className="mx-auto mb-3 h-12 w-12 text-destructive" aria-hidden />
                   <h1 className="text-2xl font-semibold">{payment.status === 'FAILED' ? 'Payment declined' : 'Payment cancelled'}</h1>
-                  <p className="mt-2 text-sm text-muted-foreground">No money was taken. You can try again from {payment.purpose === 'ORDER' ? 'your orders' : 'your bookings'}.</p>
+                  <p className="mt-2 text-sm text-muted-foreground">No money was taken. You can try again from {payment.purpose === 'ORDER' ? 'your orders' : payment.purpose === 'RESERVATION' ? 'your reservations' : 'your bookings'}.</p>
                   <Button asChild className="mt-6 w-full"><Link href={backTo.to}>{backTo.label}</Link></Button>
                 </div>
               )}

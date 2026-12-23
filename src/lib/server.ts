@@ -6,7 +6,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { QueryClient } from '@tanstack/react-query';
-import type { Branch, BrandSettings, MenuCategory, Room } from './types';
+import type { Branch, BrandSettings, LoungeSpace, MenuCategory, Room } from './types';
 import { toQuery, type StaySearch } from './queries';
 
 const API = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/$/, '');
@@ -47,6 +47,9 @@ export const getRoom = cache((slug: string) =>
 
 export const getMenu = (branch: string) =>
   get<{ categories: MenuCategory[] }>(`/api/menu?branch=${encodeURIComponent(branch)}`, 60).then((r) => r?.categories ?? null);
+
+export const getLoungeSpaces = (branch: string) =>
+  get<{ spaces: LoungeSpace[] }>(`/api/lounge/spaces?branch=${encodeURIComponent(branch)}`, 60).then((r) => r?.spaces ?? null);
 
 /** A fresh cache for one request; filled here and handed to the browser. */
 export function serverQueryClient() {

@@ -39,6 +39,7 @@ const FALLBACK: HotelSettings = {
   socialLinks: {},
   payments: { payAtHotel: true, online: false, provider: 'none', testMode: false, holdMinutes: 30 },
   roomServiceEnabled: false,
+  location: null,
 };
 
 export function mergeSettings(brand: BrandSettings, branch: Branch | null): HotelSettings {
@@ -58,6 +59,7 @@ export function mergeSettings(brand: BrandSettings, branch: Branch | null): Hote
     timezone: branch?.timezone ?? FALLBACK.timezone,
     phone: branch?.phone ?? null,
     address: branch?.address ?? null,
+    location: branch?.location ?? null,
     checkInTime: branch?.checkInTime ?? FALLBACK.checkInTime,
     checkOutTime: branch?.checkOutTime ?? FALLBACK.checkOutTime,
     cancellationPolicy: branch?.cancellationPolicy ?? '',

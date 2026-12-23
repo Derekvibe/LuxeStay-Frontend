@@ -18,7 +18,13 @@ export interface Branch {
   id: string;
   slug: string;
   name: string;
+  /** ISO country code, e.g. "NG". */
+  country: string | null;
+  countryName: string | null;
+  state: string | null;
   city: string | null;
+  /** "Lekki, Lagos, Nigeria" (whatever parts are set). */
+  location: string | null;
   description: string | null;
   heroImageUrl: string | null;
   address: string | null;
@@ -30,6 +36,8 @@ export interface Branch {
   checkOutTime: string;
   cancellationPolicy: string | null;
   roomServiceEnabled: boolean;
+  /** The location has lounge spaces guests can reserve. */
+  hasLounge?: boolean;
 }
 
 export interface BranchSummary {
@@ -70,6 +78,8 @@ export interface HotelSettings {
   email: string | null;
   phone: string | null;
   address: string | null;
+  /** The chosen location's city, state and country in one line. */
+  location: string | null;
   checkInTime: string;
   checkOutTime: string;
   cancellationPolicy: string;
@@ -128,9 +138,10 @@ export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | '
 export interface Payment {
   id: string;
   reference: string;
-  purpose: 'BOOKING' | 'ORDER';
+  purpose: 'BOOKING' | 'ORDER' | 'RESERVATION';
   bookingId: string | null;
   orderId: string | null;
+  reservationId?: string | null;
   amount: number;
   currency: string;
   provider: string;
@@ -207,9 +218,13 @@ export type OrderStatus =
 export interface Order {
   id: string;
   reference: string;
-  bookingId: string;
+  bookingId: string | null;
+  reservationId?: string | null;
+  /** Where the food goes: a hotel room, or a lounge table. */
+  destination?: 'ROOM' | 'TABLE';
+  table?: { reservationReference: string; label: string | null; spaceName: string } | null;
   status: OrderStatus;
-  paymentMethod: 'ONLINE' | 'ROOM_CHARGE';
+  paymentMethod: 'ONLINE' | 'ROOM_CHARGE' | 'TABLE_BILL';
   paymentState?: PaymentState;
   subtotal: number;
   total: number;
@@ -222,4 +237,97 @@ export interface Order {
   payments?: Payment[];
   currency?: string;
   branchId?: string;
+}
+
+/* ---------- lounge ---------- */
+
+/** TABLES: seats shared by many parties. PRIVATE: the whole space for one party, approved by the hotel. */
+export type LoungeKind = 'TABLES' | 'PRIVATE';
+/** FREE; DEPOSIT per person (paid online, taken off the bill); HIRE_FEE for the space (added to the bill). */
+export type LoungePricing = 'FREE' | 'DEPOSIT' | 'HIRE_FEE';
+
+export interface LoungeSpace {
+  id: string;
+  branchId: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  kind: LoungeKind;
+  capacity: number;
+  minPartySize: number;
+  maxPartySize: number;
+  openingTime: string;
+  closingTime: string;
+  slotMinutes: number;
+  durationMinutes: number;
+  pricing: LoungePricing;
+  price: number;
+  terms: string | null;
+  branch?: BranchSummary;
+  currency?: string;
+}
+
+export interface LoungeSlot {
+  time: string;
+  startMinute: number;
+  startsAt: string;
+  available: boolean;
+  /** TABLES only. */
+  seatsLeft?: number;
+}
+
+export type ReservationStatus =
+  | 'REQUESTED'
+  | 'PENDING_PAYMENT'
+  | 'CONFIRMED'
+  | 'SEATED'
+  | 'COMPLETED'
+  | 'NO_SHOW'
+  | 'CANCELLED'
+  | 'DECLINED';
+
+export interface ReservationBill {
+  hireFee: number;
+  dining: number;
+  charges: number;
+  paid: number;
+  refunded: number;
+  balance: number;
+  credit: number;
+  /** Deposit or hire fee still to pay before the reservation is confirmed. */
+  upfrontDue: number;
+}
+
+export interface Reservation {
+  id: string;
+  reference: string;
+  branchId: string;
+  spaceId: string;
+  guestName: string;
+  guestPhone: string | null;
+  date: string;
+  time: string;
+  endTime: string;
+  startsAt: string;
+  endsAt: string;
+  partySize: number;
+  kind: LoungeKind;
+  pricing: LoungePricing;
+  depositAmount: number;
+  hireFee: number;
+  currency: string;
+  status: ReservationStatus;
+  occasion: string | null;
+  notes: string | null;
+  tableLabel: string | null;
+  holdExpiresAt: string | null;
+  cancelReason: string | null;
+  createdAt: string;
+  space?: { id: string; slug: string; name: string; kind: LoungeKind; terms: string | null };
+  branch?: BranchSummary & { phone: string | null; address: string | null };
+  bill?: ReservationBill;
+  paymentState?: PaymentState;
+  payments?: Payment[];
+  orders?: Order[];
 }

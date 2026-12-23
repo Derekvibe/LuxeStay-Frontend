@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { formatDate, staySearchFrom, useRooms } from '@/lib/queries';
 import { useSettings } from '@/contexts/SettingsContext';
 import { ApiRequestError } from '@/lib/api';
+import { shortPlace as place } from '@/lib/place';
 
 const Rooms = () => {
   const params = useSearchParams();
@@ -34,7 +35,7 @@ const Rooms = () => {
       <PageHeader
         eyebrow="Rooms & suites"
         title="Find your room"
-        description={`${multiLocation && branch ? `${branch.name}${branch.city && branch.city !== branch.name ? `, ${branch.city}` : ''}. ` : ''}Choose your dates to see live availability and the total for your stay.`}
+        description={`${multiLocation && branch ? `${branch.name}${place(branch) ? `, ${place(branch)}` : ''}. ` : ''}Choose your dates to see live availability and the total for your stay.`}
       >
         <StaySearchBar
           key={params.toString()}

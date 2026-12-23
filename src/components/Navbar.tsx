@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils';
 
 export const Navbar = () => {
   const { isAuthenticated, user, logout } = useAuth();
-  const { settings } = useSettings();
+  const { settings, branch } = useSettings();
   const { count, setOpen } = useCart();
   const router = useRouter();
   const navigate = (href: string) => router.push(href);
@@ -33,6 +33,7 @@ export const Navbar = () => {
   const links = [
     { to: '/rooms', label: 'Rooms' },
     { to: '/dining', label: settings.roomServiceEnabled ? 'Dining & room service' : 'Dining' },
+    ...(branch?.hasLounge ? [{ to: '/lounge', label: 'Lounge' }] : []),
     { to: '/about', label: 'About' },
     ...(isAuthenticated ? [{ to: '/bookings', label: 'My bookings' }] : []),
   ];

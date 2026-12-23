@@ -4,10 +4,13 @@ import type {
   Booking,
   BookingPaymentMethod,
   BrandSettings,
+  LoungeSlot,
+  LoungeSpace,
   MenuCategory,
   Order,
   Payment,
   Quote,
+  Reservation,
   Room,
 } from './types';
 
@@ -177,6 +180,91 @@ export function useSimulatePayment(reference: string | undefined) {
       qc.setQueryData(['payment', reference], payment);
       qc.invalidateQueries({ queryKey: ['my-bookings'] });
       qc.invalidateQueries({ queryKey: ['my-orders'] });
+      qc.invalidateQueries({ queryKey: ['my-reservations'] });
+    },
+  });
+}
+
+/* ---------- lounge ---------- */
+
+/** A location's lounge spaces (slug). */
+export function useLoungeSpaces(branch: string | undefined) {
+  return useQuery({
+    queryKey: ['lounge-spaces', branch],
+    enabled: !!branch,
+    queryFn: () =>
+      api<{ spaces: LoungeSpace[] }>(`/api/lounge/spaces?branch=${encodeURIComponent(branch!)}`).then((r) => r.spaces),
+  });
+}
+
+/** Which start times are free for this party on this day. */
+export function useLoungeAvailability(spaceId: string | undefined, date: string, partySize: number) {
+  return useQuery({
+    queryKey: ['lounge-availability', spaceId, date, partySize],
+    enabled: !!spaceId && !!date && partySize > 0,
+    retry: false,
+    queryFn: () =>
+      api<{ slots: LoungeSlot[] }>(
+        `/api/lounge/spaces/${encodeURIComponent(spaceId!)}/availability?date=${date}&partySize=${partySize}`,
+      ).then((r) => r.slots),
+  });
+}
+
+export function useMyReservations(enabled = true) {
+  return useQuery({
+    queryKey: ['my-reservations'],
+    enabled,
+    // While seated, the bill and orders change as the kitchen works.
+    refetchInterval: (q) => (q.state.data?.some((r) => r.status === 'SEATED') ? 20_000 : false),
+    queryFn: () => api<{ reservations: Reservation[] }>('/api/reservations/me').then((r) => r.reservations),
+  });
+}
+
+/** The lounge table the guest is sitting at right now, if any (enables ordering to the table). */
+export function useCurrentTable(enabled = true) {
+  const q = useMyReservations(enabled);
+  return { ...q, table: q.data?.find((r) => r.status === 'SEATED') ?? null };
+}
+
+export function useCreateReservation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      spaceId: string;
+      date: string;
+      time: string;
+      partySize: number;
+      phone?: string;
+      occasion?: string;
+      notes?: string;
+    }) =>
+      api<{ reservation: Reservation; payment: Payment | null }>('/api/reservations', {
+        method: 'POST',
+        ...json(input),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['my-reservations'] });
+      qc.invalidateQueries({ queryKey: ['lounge-availability'] });
+    },
+  });
+}
+
+/** Pay the deposit or hire fee, or what is left on the table bill. */
+export function usePayReservation() {
+  return useMutation({
+    mutationFn: (id: string) =>
+      api<{ payment: Payment }>(`/api/reservations/${id}/pay`, { method: 'POST', ...json({}) }).then((r) => r.payment),
+  });
+}
+
+export function useCancelReservation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api<{ reservation: Reservation }>(`/api/reservations/${id}/cancel`, { method: 'POST', ...json({}) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['my-reservations'] });
+      qc.invalidateQueries({ queryKey: ['lounge-availability'] });
     },
   });
 }
@@ -197,15 +285,18 @@ export function useMyOrders(enabled = true) {
 export function useCreateOrder() {
   const qc = useQueryClient();
   return useMutation({
+    /** Either bookingId (to the room) or reservationId (to the lounge table). */
     mutationFn: (input: {
-      bookingId: string;
+      bookingId?: string;
+      reservationId?: string;
       items: { menuItemId: string; quantity: number }[];
       notes?: string;
-      paymentMethod: 'ONLINE' | 'ROOM_CHARGE';
+      paymentMethod: 'ONLINE' | 'ROOM_CHARGE' | 'TABLE_BILL';
     }) => api<{ order: Order; payment: Payment | null }>('/api/orders', { method: 'POST', ...json(input) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-orders'] });
       qc.invalidateQueries({ queryKey: ['my-bookings'] });
+      qc.invalidateQueries({ queryKey: ['my-reservations'] });
     },
   });
 }
@@ -217,6 +308,7 @@ export function useCancelOrder() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-orders'] });
       qc.invalidateQueries({ queryKey: ['my-bookings'] });
+      qc.invalidateQueries({ queryKey: ['my-reservations'] });
     },
   });
 }

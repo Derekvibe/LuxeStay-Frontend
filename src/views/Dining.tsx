@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Clock, DoorOpen, Plus, ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import { Check, Clock, DoorOpen, Plus, ShoppingBag, UtensilsCrossed, Wine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/PageHeader';
@@ -10,7 +10,8 @@ import { OrderStatusBadge } from '@/components/StatusBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { useSettings, useMoney } from '@/contexts/SettingsContext';
-import { formatTime, useCancelOrder, useCurrentStay, useMenu, useMyOrders, usePayOrder } from '@/lib/queries';
+import { formatTime, useCancelOrder, useMenu, useMyOrders, usePayOrder } from '@/lib/queries';
+import { useOrderTargets } from '@/lib/orderTarget';
 import { ApiRequestError, formatMoney } from '@/lib/api';
 import { startCheckout } from '@/lib/checkout';
 import { useToast } from '@/hooks/use-toast';
@@ -62,8 +63,10 @@ const OrderCard = ({ order }: { order: Order }) => {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <p className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{formatMoney(order.total, order.currency)}</span>{' '}
-          · {order.paymentMethod === 'ROOM_CHARGE' ? 'Charged to room' : order.paymentState === 'PAID' ? 'Paid online' : 'Pay online'}
-          {order.roomNumber ? ` · Room ${order.roomNumber}` : ''}
+          · {order.paymentMethod === 'ROOM_CHARGE' ? 'Charged to room' : order.paymentMethod === 'TABLE_BILL' ? 'On your table bill' : order.paymentState === 'PAID' ? 'Paid online' : 'Pay online'}
+          {order.destination === 'TABLE' && order.table
+            ? ` · ${order.table.label ? `Table ${order.table.label}, ` : ''}${order.table.spaceName}`
+            : order.roomNumber ? ` · Room ${order.roomNumber}` : ''}
         </p>
         <div className="flex gap-2">
           {order.status === 'PENDING_PAYMENT' && (
@@ -87,14 +90,18 @@ const Dining = () => {
   const { settings, branch } = useSettings();
   const { isAuthenticated } = useAuth();
   const menu = useMenu(branch?.slug);
-  const { stay } = useCurrentStay(isAuthenticated);
+  const targets = useOrderTargets();
+  const target = targets[0] ?? null;
   const orders = useMyOrders(isAuthenticated);
   const { add, lines, count, subtotal, setOpen } = useCart();
   const { toast } = useToast();
 
-  const canOrder = settings.roomServiceEnabled && !!stay;
+  const canOrder = !!target;
   const inCart = (id: string) => lines.find((l) => l.item.id === id)?.quantity ?? 0;
-  const activeOrders = (orders.data ?? []).filter((o) => o.bookingId === stay?.id || !['DELIVERED', 'CANCELLED'].includes(o.status));
+  const live = new Set(targets.map((t) => (t.kind === 'TABLE' ? t.reservation.id : t.booking.id)));
+  const activeOrders = (orders.data ?? []).filter(
+    (o) => live.has(o.bookingId ?? '') || live.has(o.reservationId ?? '') || !['DELIVERED', 'CANCELLED'].includes(o.status),
+  );
 
   // Arriving from the cart or a booking with #orders: scroll to the order tracker.
   useEffect(() => {
@@ -106,15 +113,15 @@ const Dining = () => {
       <PageHeader
         eyebrow={settings.roomServiceEnabled ? 'Dining & room service' : 'Dining'}
         title="Our menu"
-        description={settings.roomServiceEnabled ? 'Browse the menu. Guests who are checked in can order straight to their room.' : 'What’s cooking in our kitchen.'}
+        description={settings.roomServiceEnabled ? 'Browse the menu. Guests who are checked in can order straight to their room, and lounge guests to their table.' : 'What’s cooking in our kitchen.'}
       >
-        {settings.roomServiceEnabled && (
-          canOrder ? (
-            <div className="inline-flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm">
-              <DoorOpen className="h-4 w-4 text-primary" aria-hidden />
-              <span>Ordering to <span className="font-semibold">room {stay.roomNumber ?? '—'}</span></span>
-            </div>
-          ) : (
+        {target ? (
+          <div className="inline-flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm">
+            {target.kind === 'TABLE' ? <Wine className="h-4 w-4 text-primary" aria-hidden /> : <DoorOpen className="h-4 w-4 text-primary" aria-hidden />}
+            <span>Ordering to <span className="font-semibold">{target.label}</span>{targets.length > 1 ? ' (you can change this in your order)' : ''}</span>
+          </div>
+        ) : (
+          settings.roomServiceEnabled && (
             <p className="inline-flex items-center gap-2 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
               <UtensilsCrossed className="h-4 w-4" aria-hidden />
               {isAuthenticated ? 'Room service opens once you’ve checked in.' : 'Staying with us? Sign in after check-in to order to your room.'}

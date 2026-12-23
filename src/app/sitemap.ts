@@ -4,7 +4,8 @@ import { getRooms, getSettings, SITE_URL } from '@/lib/server';
 /** Every public page and every room, in every location. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const settings = await getSettings();
-  const pages: MetadataRoute.Sitemap = ['', '/rooms', '/dining', '/about'].map((p) => ({
+  const lounge = settings?.branches.some((b) => b.hasLounge) ? ['/lounge'] : [];
+  const pages: MetadataRoute.Sitemap = ['', '/rooms', '/dining', ...lounge, '/about'].map((p) => ({
     url: `${SITE_URL}${p}`,
     changeFrequency: 'weekly',
     priority: p === '' ? 1 : 0.8,
