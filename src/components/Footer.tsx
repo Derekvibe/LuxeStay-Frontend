@@ -74,8 +74,8 @@ export const Footer = () => {
         <div>
           <h2 className="eyebrow mb-4 font-sans">Contact</h2>
           <ul className="space-y-3 text-sm">
-            {settings.address && (
-              <li className="flex gap-2.5 text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><span className="whitespace-pre-line">{settings.address}</span></li>
+            {(settings.address || settings.location) && (
+              <li className="flex gap-2.5 text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><span className="whitespace-pre-line">{[settings.address, settings.location].filter(Boolean).join('\n')}</span></li>
             )}
             {settings.phone && (
               <li><a href={`tel:${settings.phone.replace(/[^\d+]/g, '')}`} className="flex gap-2.5 text-muted-foreground hover:text-foreground"><Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{settings.phone}</a></li>

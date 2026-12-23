@@ -11,7 +11,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCart } from '@/contexts/CartContext';
 import { useSettings, useMoney } from '@/contexts/SettingsContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCreateOrder, useCurrentStay } from '@/lib/queries';
+import { useCreateOrder } from '@/lib/queries';
+import { useOrderTargets } from '@/lib/orderTarget';
 import { ApiRequestError } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { startCheckout } from '@/lib/checkout';
@@ -21,21 +22,24 @@ export const CartSheet = () => {
   const { lines, subtotal, setQuantity, clear, open, setOpen } = useCart();
   const { settings } = useSettings();
   const { isAuthenticated } = useAuth();
-  const { stay } = useCurrentStay(isAuthenticated);
+  const targets = useOrderTargets();
+  const [targetKind, setTargetKind] = useState<'TABLE' | 'ROOM' | null>(null);
+  const target = targets.find((t) => t.kind === targetKind) ?? targets[0] ?? null;
   const createOrder = useCreateOrder();
   const router = useRouter();
   const navigate = (href: string) => router.push(href);
   const { toast } = useToast();
   const [notes, setNotes] = useState('');
-  const [method, setMethod] = useState<'ROOM_CHARGE' | 'ONLINE'>('ROOM_CHARGE');
+  const [online, setOnline] = useState(false);
+  const method = online ? 'ONLINE' : target?.kind === 'TABLE' ? 'TABLE_BILL' : 'ROOM_CHARGE';
 
-  const canOrder = !!stay && settings.roomServiceEnabled;
+  const canOrder = !!target;
 
   const placeOrder = async () => {
-    if (!stay) return;
+    if (!target) return;
     try {
       const { order, payment } = await createOrder.mutateAsync({
-        bookingId: stay.id,
+        ...(target.kind === 'TABLE' ? { reservationId: target.reservation.id } : { bookingId: target.booking.id }),
         items: lines.map((l) => ({ menuItemId: l.item.id, quantity: l.quantity })),
         notes: notes.trim() || undefined,
         paymentMethod: method,
@@ -46,7 +50,7 @@ export const CartSheet = () => {
       if (payment) {
         startCheckout(payment, navigate);
       } else {
-        toast({ title: 'Order placed', description: `${order.reference} is on its way to the kitchen.` });
+        toast({ title: 'Order placed', description: `${order.reference} has gone to the kitchen.` });
         navigate('/dining#orders');
       }
     } catch (err) {
@@ -62,9 +66,9 @@ export const CartSheet = () => {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent className="flex w-full flex-col sm:max-w-md">
         <SheetHeader>
-          <SheetTitle className="font-display text-2xl">Room service</SheetTitle>
+          <SheetTitle className="font-display text-2xl">{target?.kind === 'TABLE' ? 'Your table order' : 'Room service'}</SheetTitle>
           <SheetDescription>
-            {stay ? `Delivering to room ${stay.roomNumber ?? '—'}` : 'Available to guests once they have checked in.'}
+            {target ? `Bringing it to ${target.label}` : 'For guests seated in the lounge or checked in to a room.'}
           </SheetDescription>
         </SheetHeader>
 
@@ -104,15 +108,27 @@ export const CartSheet = () => {
 
             {canOrder && (
               <div className="space-y-5 border-t py-5">
+                {targets.length > 1 && (
+                  <fieldset className="space-y-2">
+                    <legend className="text-sm font-medium">Bring it to</legend>
+                    <RadioGroup value={target!.kind} onValueChange={(v) => setTargetKind(v as 'TABLE' | 'ROOM')} className="gap-2">
+                      {targets.map((t) => (
+                        <Label key={t.kind} className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 font-normal capitalize has-[:checked]:border-primary">
+                          <RadioGroupItem value={t.kind} /> {t.label}
+                        </Label>
+                      ))}
+                    </RadioGroup>
+                  </fieldset>
+                )}
                 <div className="space-y-2">
                   <Label htmlFor="order-notes">Notes for the kitchen</Label>
                   <Textarea id="order-notes" value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} placeholder="Allergies, extra cutlery…" rows={2} />
                 </div>
                 <fieldset className="space-y-2">
                   <legend className="text-sm font-medium">Payment</legend>
-                  <RadioGroup value={method} onValueChange={(v) => setMethod(v as typeof method)} className="gap-2">
+                  <RadioGroup value={online ? 'ONLINE' : 'LATER'} onValueChange={(v) => setOnline(v === 'ONLINE')} className="gap-2">
                     <Label className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 font-normal has-[:checked]:border-primary">
-                      <RadioGroupItem value="ROOM_CHARGE" /> Charge to my room
+                      <RadioGroupItem value="LATER" /> {target?.kind === 'TABLE' ? 'Add to my table bill' : 'Charge to my room'}
                     </Label>
                     {settings.payments.online && (
                       <Label className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 font-normal has-[:checked]:border-primary">
@@ -134,13 +150,13 @@ export const CartSheet = () => {
             </div>
             {canOrder ? (
               <Button size="lg" onClick={placeOrder} disabled={createOrder.isPending}>
-                {createOrder.isPending ? 'Placing order…' : method === 'ONLINE' ? 'Continue to payment' : 'Place order'}
+                {createOrder.isPending ? 'Placing order…' : online ? 'Continue to payment' : 'Place order'}
               </Button>
             ) : (
               <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
                 {isAuthenticated
-                  ? 'Room service opens once the front desk checks you in.'
-                  : 'Sign in with the account you booked with to order to your room.'}
+                  ? 'You can order once the host seats you in the lounge, or once the front desk checks you in to your room.'
+                  : 'Sign in with the account you booked with to order to your table or room.'}
               </p>
             )}
           </SheetFooter>

@@ -22,7 +22,15 @@ export default async function HomePage() {
     logo: settings.logoUrl ?? undefined,
     telephone: branch?.phone ?? undefined,
     email: branch?.email ?? settings.email ?? undefined,
-    address: branch?.address ?? undefined,
+    address: branch && (branch.address || branch.city || branch.state || branch.country)
+      ? {
+          '@type': 'PostalAddress',
+          streetAddress: branch.address ?? undefined,
+          addressLocality: branch.city ?? undefined,
+          addressRegion: branch.state ?? undefined,
+          addressCountry: branch.country ?? undefined,
+        }
+      : undefined,
     checkinTime: branch?.checkInTime,
     checkoutTime: branch?.checkOutTime,
   };

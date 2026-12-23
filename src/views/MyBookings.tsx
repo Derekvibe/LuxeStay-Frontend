@@ -20,9 +20,10 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { PageHeader } from '@/components/PageHeader';
+import { ReservationCard } from '@/components/ReservationCard';
 import { BookingStatusBadge, PaymentStateBadge } from '@/components/StatusBadge';
 import { useSettings } from '@/contexts/SettingsContext';
-import { formatDate, formatTime, isoDay, useCancelBooking, useMyBookings, usePayBooking } from '@/lib/queries';
+import { formatDate, formatTime, isoDay, useCancelBooking, useMyBookings, useMyReservations, usePayBooking } from '@/lib/queries';
 import { ApiRequestError, formatMoney } from '@/lib/api';
 import { startCheckout } from '@/lib/checkout';
 import { useToast } from '@/hooks/use-toast';
@@ -156,15 +157,23 @@ const BookingCard = ({ booking, highlight }: { booking: Booking; highlight: bool
 const MyBookings = () => {
   const params = useSearchParams();
   const highlight = params.get('highlight');
+  const { branches } = useSettings();
   const { data: bookings, isLoading, error, refetch } = useMyBookings();
+  const reservations = useMyReservations();
+  const lounge = reservations.data ?? [];
+  const showLounge = lounge.length > 0 || branches.some((b) => b.hasLounge);
 
   useEffect(() => {
-    if (highlight && bookings) document.getElementById(`booking-${highlight}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [highlight, bookings]);
+    if (highlight && bookings && reservations.data) document.getElementById(`booking-${highlight}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [highlight, bookings, reservations.data]);
 
   const current = (bookings ?? []).filter((b) => ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(b.status)).sort((a, b) => a.checkIn.localeCompare(b.checkIn));
   const past = (bookings ?? []).filter((b) => b.status === 'CHECKED_OUT');
   const cancelled = (bookings ?? []).filter((b) => b.status === 'CANCELLED');
+
+  // Upcoming and seated first (soonest first), then the rest (newest first).
+  const liveLounge = lounge.filter((r) => ['REQUESTED', 'PENDING_PAYMENT', 'CONFIRMED', 'SEATED'].includes(r.status)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const pastLounge = lounge.filter((r) => !liveLounge.includes(r));
 
   const list = (items: Booking[], empty: string) =>
     items.length ? (
@@ -188,15 +197,33 @@ const MyBookings = () => {
         ) : isLoading ? (
           <div className="space-y-5">{[0, 1].map((i) => <Skeleton key={i} className="h-56 rounded-xl" />)}</div>
         ) : (
-          <Tabs defaultValue="current">
+          <Tabs defaultValue={params.get('tab') === 'lounge' && showLounge ? 'lounge' : 'current'}>
             <TabsList className="mb-6">
               <TabsTrigger value="current">Current & upcoming ({current.length})</TabsTrigger>
               <TabsTrigger value="past">Past ({past.length})</TabsTrigger>
               <TabsTrigger value="cancelled">Cancelled ({cancelled.length})</TabsTrigger>
+              {showLounge && <TabsTrigger value="lounge">Lounge ({liveLounge.length})</TabsTrigger>}
             </TabsList>
             <TabsContent value="current">{list(current, 'No upcoming stays yet.')}</TabsContent>
             <TabsContent value="past">{list(past, 'No past stays.')}</TabsContent>
             <TabsContent value="cancelled">{list(cancelled, 'No cancelled bookings.')}</TabsContent>
+            {showLounge && (
+              <TabsContent value="lounge">
+                {reservations.isLoading ? (
+                  <Skeleton className="h-48 rounded-xl" />
+                ) : !lounge.length ? (
+                  <div className="rounded-xl border border-dashed p-12 text-center">
+                    <p className="text-muted-foreground">No lounge reservations yet.</p>
+                    <Button asChild className="mt-4"><Link href="/lounge">Reserve a table</Link></Button>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {[...liveLounge, ...pastLounge].map((r) => <ReservationCard key={r.id} reservation={r} highlight={r.reference === highlight} />)}
+                    <Button asChild variant="outline"><Link href="/lounge">Make another reservation</Link></Button>
+                  </div>
+                )}
+              </TabsContent>
+            )}
           </Tabs>
         )}
       </section>
