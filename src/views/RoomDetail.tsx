@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { BookingPaymentMethod } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import NotFound from './NotFound';
+import { responsive, thumb } from '@/lib/images';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -121,7 +122,7 @@ const RoomDetail = () => {
       <div className="grid gap-10 lg:grid-cols-[1fr_400px]">
         <div className="min-w-0">
           <div className="overflow-hidden rounded-xl bg-muted">
-            <img src={images[activeImage]} alt={room.name} className="aspect-[16/10] w-full object-cover" />
+            <img {...responsive(images[activeImage], 'detail')} alt={room.name} fetchPriority="high" className="aspect-[16/10] w-full object-cover" />
           </div>
           {images.length > 1 && (
             <div className="mt-3 flex gap-3 overflow-x-auto pb-1" role="tablist" aria-label="Room photos">
@@ -134,7 +135,7 @@ const RoomDetail = () => {
                   onClick={() => setActiveImage(i)}
                   className={cn('shrink-0 overflow-hidden rounded-md ring-offset-2 ring-offset-background', i === activeImage ? 'ring-2 ring-primary' : 'opacity-70 hover:opacity-100')}
                 >
-                  <img src={src} alt="" className="h-16 w-24 object-cover" />
+                  <img {...thumb(src, 96)} alt="" loading="lazy" decoding="async" className="h-16 w-24 object-cover" />
                 </button>
               ))}
             </div>

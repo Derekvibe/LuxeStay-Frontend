@@ -8,6 +8,7 @@ import { StaySearchBar } from '@/components/StaySearchBar';
 import { RoomCard } from '@/components/RoomCard';
 import { useSettings, useMoney } from '@/contexts/SettingsContext';
 import { useMenu, useRooms } from '@/lib/queries';
+import { responsive } from '@/lib/images';
 
 const Home = () => {
   const money = useMoney();
@@ -23,7 +24,7 @@ const Home = () => {
       {/* Hero */}
       <section className="relative isolate overflow-hidden">
         {settings.heroImageUrl ? (
-          <img src={settings.heroImageUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+          <img {...responsive(settings.heroImageUrl, 'full')} alt="" fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         ) : (
           <div className="absolute inset-0 -z-10 bg-gradient-luxury" aria-hidden />
         )}
@@ -104,7 +105,7 @@ const Home = () => {
               <ul className="grid grid-cols-2 gap-4">
                 {settings.amenities.slice(0, 4).map((a) => (
                   <li key={a.name} className="relative aspect-square overflow-hidden rounded-xl bg-muted">
-                    {a.imageUrl && <img src={a.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                    {a.imageUrl && <img {...responsive(a.imageUrl, 'grid3')} sizes="(min-width: 1024px) 25vw, 50vw" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-4 pt-10 font-medium text-white">
                       {a.name}
                     </span>
@@ -136,7 +137,7 @@ const Home = () => {
           <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {dishes.map((d) => (
               <li key={d.id} className="overflow-hidden rounded-xl border bg-card">
-                <img src={d.imageUrl!} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <img {...responsive(d.imageUrl, 'grid3')} sizes="(min-width: 1024px) 25vw, 50vw" alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
                 <div className="flex items-start justify-between gap-3 p-4">
                   <p className="font-medium leading-snug">{d.name}</p>
                   <p className="text-sm text-muted-foreground tabular-nums">{money(d.price)}</p>

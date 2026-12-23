@@ -29,6 +29,7 @@ import { startCheckout } from '@/lib/checkout';
 import { useToast } from '@/hooks/use-toast';
 import type { Booking } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { responsive } from '@/lib/images';
 
 const BookingCard = ({ booking, highlight }: { booking: Booking; highlight: boolean }) => {
   const { settings, multiLocation } = useSettings();
@@ -63,7 +64,7 @@ const BookingCard = ({ booking, highlight }: { booking: Booking; highlight: bool
     >
       <div className="grid md:grid-cols-[240px_1fr]">
         {booking.room?.imageUrl && (
-          <img src={booking.room.imageUrl} alt="" className="h-44 w-full object-cover md:h-full" />
+          <img {...responsive(booking.room.imageUrl, 'grid2')} sizes="(min-width: 768px) 240px, 100vw" alt="" loading="lazy" decoding="async" className="h-44 w-full object-cover md:h-full" />
         )}
         <div className="flex flex-col gap-4 p-5 md:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">

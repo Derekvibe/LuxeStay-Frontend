@@ -16,6 +16,7 @@ import { useOrderTargets } from '@/lib/orderTarget';
 import { ApiRequestError } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { startCheckout } from '@/lib/checkout';
+import { thumb } from '@/lib/images';
 
 export const CartSheet = () => {
   const money = useMoney();
@@ -85,7 +86,7 @@ export const CartSheet = () => {
               {lines.map((l) => (
                 <li key={l.item.id} className="flex items-center gap-3 py-3">
                   {l.item.imageUrl ? (
-                    <img src={l.item.imageUrl} alt="" className="h-14 w-14 rounded-md object-cover" />
+                    <img {...thumb(l.item.imageUrl, 56)} alt="" decoding="async" className="h-14 w-14 rounded-md object-cover" />
                   ) : (
                     <div className="h-14 w-14 rounded-md bg-muted" aria-hidden />
                   )}

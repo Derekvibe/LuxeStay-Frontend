@@ -3,6 +3,7 @@
 import { useSettings } from '@/contexts/SettingsContext';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { thumb } from '@/lib/images';
 
 /** The hotel's logo, or its name set in the display face when no logo is uploaded. */
 export const BrandMark = ({ className, light = false }: { className?: string; light?: boolean }) => {
@@ -10,7 +11,7 @@ export const BrandMark = ({ className, light = false }: { className?: string; li
   return (
     <Link href="/" className={cn('flex items-center gap-2.5 min-w-0', className)} aria-label={`${settings.name} home`}>
       {settings.logoUrl ? (
-        <img src={settings.logoUrl} alt="" className="h-9 w-9 rounded-md object-contain" />
+        <img {...thumb(settings.logoUrl, 36)} alt="" className="h-9 w-9 rounded-md object-contain" />
       ) : (
         <span
           aria-hidden
