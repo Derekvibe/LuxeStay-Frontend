@@ -6,6 +6,7 @@ import { formatMoney } from '@/lib/api';
 import { toQuery, type StaySearch } from '@/lib/queries';
 import type { Room } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { responsive } from '@/lib/images';
 
 export const RoomCard = ({ room, search = {} }: { room: Room; search?: StaySearch }) => {
   const a = room.availability;
@@ -16,9 +17,10 @@ export const RoomCard = ({ room, search = {} }: { room: Room; search?: StaySearc
     <article className="group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-card transition-shadow hover:shadow-luxury">
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         <img
-          src={room.imageUrl}
+          {...responsive(room.imageUrl, 'grid3')}
           alt=""
           loading="lazy"
+          decoding="async"
           className={cn('h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]', soldOut && 'grayscale-[40%]')}
         />
         {a && (

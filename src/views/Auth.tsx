@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn, UserPlus } from 'lucide-react';
 import { useSettings } from '@/contexts/SettingsContext';
+import { responsive } from '@/lib/images';
 
 const Auth = () => {
   const { settings } = useSettings();
@@ -122,7 +123,7 @@ const Auth = () => {
     <div className="relative isolate flex min-h-[80vh] items-center justify-center px-4 py-12">
       {settings.heroImageUrl && (
         <>
-          <img src={settings.heroImageUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+          <img {...responsive(settings.heroImageUrl, 'full')} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
           <div className="absolute inset-0 -z-10 bg-black/50" aria-hidden />
         </>
       )}

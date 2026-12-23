@@ -17,6 +17,7 @@ import { startCheckout } from '@/lib/checkout';
 import { useToast } from '@/hooks/use-toast';
 import type { Order, OrderStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { responsive } from '@/lib/images';
 
 const STEPS: { status: OrderStatus; label: string }[] = [
   { status: 'RECEIVED', label: 'Received' },
@@ -158,7 +159,7 @@ const Dining = () => {
                       return (
                         <li key={item.id} className={cn('flex flex-col overflow-hidden rounded-xl border bg-card', !item.isAvailable && 'opacity-60')}>
                           {item.imageUrl && (
-                            <img src={item.imageUrl} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover" />
+                            <img {...responsive(item.imageUrl, 'grid3')} alt="" loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover" />
                           )}
                           <div className="flex flex-1 flex-col gap-2 p-4">
                             <div className="flex items-start justify-between gap-3">

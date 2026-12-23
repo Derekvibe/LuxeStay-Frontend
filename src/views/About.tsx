@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/PageHeader';
 import { useSettings } from '@/contexts/SettingsContext';
+import { responsive } from '@/lib/images';
 
 const About = () => {
   const { settings } = useSettings();
@@ -27,7 +28,7 @@ const About = () => {
               <ul className="grid gap-4 sm:grid-cols-2">
                 {settings.amenities.map((a) => (
                   <li key={a.name} className="overflow-hidden rounded-xl border bg-card">
-                    {a.imageUrl && <img src={a.imageUrl} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover" />}
+                    {a.imageUrl && <img {...responsive(a.imageUrl, 'grid3')} alt="" loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover" />}
                     <p className="p-4 font-medium">{a.name}</p>
                   </li>
                 ))}

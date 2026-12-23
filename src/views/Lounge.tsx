@@ -27,6 +27,7 @@ import { startCheckout } from '@/lib/checkout';
 import { useToast } from '@/hooks/use-toast';
 import type { LoungeSpace } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { responsive } from '@/lib/images';
 
 /** How far ahead guests may reserve (the API enforces the same limit). */
 const MAX_DAYS_AHEAD = 90;
@@ -62,7 +63,7 @@ function whatHappens(s: LoungeSpace, partySize: number) {
 const SpaceCard = ({ space, onReserve }: { space: LoungeSpace; onReserve: () => void }) => (
   <article className="flex flex-col overflow-hidden rounded-xl border bg-card shadow-card">
     {space.imageUrl ? (
-      <img src={space.imageUrl} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover" />
+      <img {...responsive(space.imageUrl, 'grid2')} alt="" loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover" />
     ) : (
       <div className="grid aspect-[16/10] place-items-center bg-muted" aria-hidden>
         <Sofa className="h-10 w-10 text-muted-foreground" />
